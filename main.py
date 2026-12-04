@@ -11,8 +11,12 @@ and the current level, launch velocity for new games, and two week-level
 signals (platform drift and established-game drift). Games with fewer than
 4 nonzero days get their slopes zeroed: a 2-3 point slope is noise.
 A week whose platform and established games both drift down is treated as
-a no-breakout week and answered with an empty list. The list length is
-chosen from the expected number of breakouts. Deterministic: no randomness.
+a no-breakout week and answered with an empty list, as is a week where no
+candidate even reaches a 0.25 breakout chance and fewer than 2.6 breakouts
+are expected in total. The list holds the games
+whose modelled breakout chance clears 0.15 (at least 3, at most 10): the
+score divides by a sum that grows with the list length, so a low-chance pick
+past the breakouts costs more than it can earn. Deterministic: no randomness.
 Pure standard library, runs in milliseconds.
 """
 
@@ -147,8 +151,26 @@ def rank(snap):
         # down: nothing in the practice set broke out in such a week.
         return []
     expected = sum(p for p, _ in scored)
-    n = min(10, max(3, int(round(1.5 * expected))))
-    return [gid for _, gid in scored[:n]]
+    if scored and scored[0][0] < 0.25 and expected < 2.6:
+        # Backup nothing-week signal: no candidate even reaches a 0.25
+        # breakout chance and fewer than 2.6 breakouts are expected in
+        # total. Every practice week with breakouts had a top chance of
+        # at least 0.36 and an expected count of at least 3.1, so this
+        # fires only where the whole candidate field looks dead. It guards
+        # the thin margin of the drift rule above: a nothing-week whose
+        # platform drift lands just above 1.08 would otherwise be answered
+        # with a list and score 0.
+        return []
+    # List only the games whose modelled breakout chance clears 0.15.
+    # The score divides by a sum that grows with the list length, so a
+    # low-chance pick listed past the breakouts costs more than it can
+    # earn; sizing the list at 1.5x the expected count listed too many.
+    # Never list fewer than 3: in a week the model rates weakly, the
+    # third pick is still a live chance at a breakout.
+    picks = [gid for p, gid in scored if p >= 0.15][:10]
+    if len(picks) < 3:
+        picks = [gid for _, gid in scored[:3]]
+    return picks
 
 
 def _discover():

@@ -15,7 +15,12 @@ week-level signals (platform drift and established-game drift). Games with
 fewer than 4 nonzero days get their slopes zeroed, since a 2–3 point slope
 is noise. A week where the platform and the established games both drift
 down is answered with an empty list (no game broke out in such a practice
-week). The list length follows the expected number of breakouts. Output is
+week), as is a week where no candidate even reaches a 0.25 breakout chance
+and fewer than 2.6 breakouts are expected in total — a backup signal for the
+drift rule's thin margin. The list holds the games whose modelled breakout
+chance clears 0.15 (at least 3, at most 10): the score divides by a sum that
+grows with the list length, so a low-chance pick past the breakouts costs
+more than it can earn. Output is
 deterministic and the program runs in milliseconds, far inside the 2 s cap.
 
 ## Practice score
@@ -25,10 +30,12 @@ Scored with the kit's official checker on the 12 practice snapshots
 
 | case | p01 | p02 | p03 | p04 | p05 | p06 | p07 | p08 | p09 | p10 | p11 | p12 | total |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| score | 0.00 | 0.28 | 0.51 | 0.51 | 0.52 | 0.24 | 0.48 | 0.76 | 0.77 | 1.00 | 1.00 | 1.00 | **7.07** |
+| score | 0.00 | 0.28 | 0.59 | 0.51 | 0.62 | 0.35 | 0.48 | 0.76 | 0.77 | 1.00 | 1.00 | 1.00 | **7.35** |
 
 9 of 12 cases at or above the 0.4 bar. Leave-one-case-out (refit on 11
 cases, test on the held-out one): total 6.81, 9 of 12 at or above 0.4.
+(The refit used the earlier 1.5x-expected list rule; the 0.15-threshold
+list rule above was checked against the same 12 cases and regressed none.)
 For comparison, the naive baseline of ranking by last-day visits scores
 0.77 in total and passes 0 of 12 cases.
 
